@@ -1,0 +1,4 @@
+initFilePicker();
+initDropzone();
+initToolbar();
+initPageGrid();
