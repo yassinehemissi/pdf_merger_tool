@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Tool</title>
+<style>
+  /* shadcn/ui "zinc" tokens */
+  :root {
+    color-scheme: light dark;
+    --background: #fff; --foreground: #09090b;
+    --muted: #f4f4f5; --muted-foreground: #71717a;
+    --border: #e4e4e7; --ring: #a1a1aa;
+    --primary: #18181b; --primary-foreground: #fafafa;
+    --destructive: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #09090b; --foreground: #fafafa;
+      --muted: #27272a; --muted-foreground: #a1a1aa;
+      --border: #27272a; --ring: #71717a;
+      --primary: #fafafa; --primary-foreground: #18181b;
+      --destructive: #f87171;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body {
+    min-height: 100vh; background: var(--background); color: var(--foreground);
+    font: 14px/1.5 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 24px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 24px; min-height: 36px; }
+  h1 { font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
+  #count { color: var(--muted-foreground); margin-right: auto; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; transition: background .15s, color .15s, opacity .15s; }
+  button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .btn { height: 36px; padding: 0 16px; border-radius: 6px; font-weight: 500; }
+  .btn:hover { background: var(--muted); }
+  .outline { border: 1px solid var(--border); }
+  .primary, .primary:hover { background: var(--primary); color: var(--primary-foreground); }
+  .primary:hover { opacity: .9; }
+  .icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted-foreground); }
+  .icon:hover { background: var(--muted); color: var(--foreground); }
+  .icon.remove:hover { color: var(--destructive); }
+
+  #empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    width: 100%; min-height: 320px; padding: 24px; border: 1px dashed var(--border); border-radius: 8px;
+  }
+  #empty:hover, .dragging #empty { background: var(--muted); }
+  #empty svg { width: 24px; height: 24px; margin-bottom: 8px; color: var(--muted-foreground); }
+  #empty strong { font-weight: 500; }
+  #empty span { color: var(--muted-foreground); }
+
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; border-radius: 8px; }
+  .dragging #grid { outline: 2px dashed var(--ring); outline-offset: 12px; }
+  .card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: grab; }
+  .card.moving { opacity: .4; outline: 2px solid var(--ring); }
+  .thumb { display: grid; place-items: center; height: 208px; padding: 12px; background: var(--muted); }
+  .thumb canvas { max-width: 100%; max-height: 184px; background: #fff; box-shadow: 0 1px 3px #0003; }
+  .foot { display: flex; align-items: center; padding: 4px 4px 4px 12px; border-top: 1px solid var(--border); }
+  .foot span { margin-right: auto; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+
+  #error { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--destructive); border-radius: 8px; color: var(--destructive); white-space: pre-line; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PDF Tool</h1>
+    <span id="count" role="status"></span>
+    <button class="btn" id="undo" hidden>Undo</button>
+    <button class="btn" id="clear" hidden>Clear</button>
+    <button class="btn outline" id="add" hidden>Add</button>
+    <button class="btn primary" id="download" hidden>Download PDF</button>
+  </header>
+  <div id="error" role="alert" hidden></div>
+  <button id="empty">
+    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+    <strong>Drop PDFs or images here</strong>
+    <span>or click to browse</span>
+  </button>
+  <div id="grid"></div>
+  <input id="file" type="file" accept="application/pdf,.pdf,image/*" multiple hidden>
+</main>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<!-- Loaded as a plain script so the page works from file://, where web workers are blocked -->
+<script src="vendor/pdf.worker.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const A4_HEIGHT = 842; // points
+
+let pages = [];     // { source, index, card } in output order; source = { doc, preview }
+let history = [];   // previous `pages` arrays, for undo
+let baseName = '';
+let insertAfter = null; // page to insert after; null = at the end
+let moving = null;      // page being dragged to a new position
+let queue = Promise.resolve();
+let pending = 0;
+
+/* ---------- loading ---------- */
+
+async function imageToPdf(file) {
+  // Going through a canvas applies the photo's EXIF rotation and supports every browser-readable format.
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext('2d').drawImage(bitmap, 0, 0);
+  const jpeg = file.type === 'image/jpeg';
+  const blob = await new Promise(done => canvas.toBlob(done, jpeg ? 'image/jpeg' : 'image/png', 0.95));
+  if (!blob) throw new Error('image is too large');
+  const doc = await PDFLib.PDFDocument.create();
+  const data = await blob.arrayBuffer();
+  const image = jpeg ? await doc.embedJpg(data) : await doc.embedPng(data);
+  const { width, height } = image.scale(Math.min(1, A4_HEIGHT / Math.max(image.width, image.height)));
+  doc.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
+  return doc.save();
+}
+
+async function loadFile(file) {
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!isPdf && !file.type.startsWith('image/')) throw new Error('not a PDF or image');
+  let bytes;
+  try {
+    bytes = isPdf ? new Uint8Array(await file.arrayBuffer()) : await imageToPdf(file);
+  } catch (e) {
+    throw isPdf ? e : new Error('this image could not be read');
+  }
+  let doc;
+  try {
+    doc = await PDFLib.PDFDocument.load(bytes, { updateMetadata: false });
+    doc.getPageCount();
+  } catch (e) {
+    throw new Error(/encrypted/i.test(e.message) ? 'this PDF is password-protected' : 'this PDF could not be read');
+  }
+  // pdf.js takes ownership of the bytes, hence the copy. Eval is off for safety with untrusted PDFs.
+  const preview = pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+  preview.catch(() => {});
+  const source = { doc, preview };
+  return doc.getPageIndices().map(index => makePage(source, index));
+}
+
+function addFiles(files, after = null) {
+  files = [...files];
+  if (!files.length) return;
+  $('error').hidden = true;
+  pending++;
+  render();
+  queue = queue.then(async () => {
+    const added = [], errors = [];
+    for (const file of files) {
+      try {
+        added.push(...await loadFile(file));
+        baseName ||= file.name.replace(/\.[^.]+$/, '');
+      } catch (e) {
+        errors.push(`${file.name}: ${e.message}`);
+      }
+    }
+    pending--;
+    if (added.length) {
+      const at = pages.indexOf(after);
+      const next = [...pages];
+      next.splice(at < 0 ? next.length : at + 1, 0, ...added);
+      setPages(next);
+    } else render();
+    if (errors.length) showError(errors.join('\n'));
+  });
+}
+
+/* ---------- pages ---------- */
+
+const ICONS = {
+  plus: '<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+};
+
+function makePage(source, index) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `<div class="thumb"></div><div class="foot"><span></span>
+    <button class="icon insert" title="Insert after this page">${ICONS.plus}</button>
+    <button class="icon remove" title="Remove page">${ICONS.trash}</button></div>`;
+  const page = { source, index, card };
+  card.querySelector('.insert').onclick = () => browse(page);
+  card.querySelector('.remove').onclick = () => {
+    const at = pages.indexOf(page);
+    setPages(pages.filter(p => p !== page));
+    (pages[at] || pages[at - 1])?.card.querySelector('.remove').focus({ preventScroll: true });
+  };
+  card.page = page;
+  card.draggable = true;
+  card.ondragstart = e => {
+    moving = page;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', '');
+    setTimeout(() => card.classList.add('moving')); // after the browser takes the drag image
+  };
+  card.ondragend = () => {
+    moving = null;
+    setTimeout(() => card.classList.remove('moving'));
+    render(); // puts the page back if the drag was cancelled
+  };
+  observer.observe(card);
+  return page;
+}
+
+// Draw thumbnails only once they scroll near the viewport.
+const observer = new IntersectionObserver(entries => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    observer.unobserve(target);
+    drawThumb(target.page);
+  }
+}, { rootMargin: '300px' });
+
+async function drawThumb({ source, index, card }) {
+  const thumb = card.querySelector('.thumb');
+  try {
+    const page = await (await source.preview).getPage(index + 1);
+    const size = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: 400 / Math.max(size.width, size.height) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    thumb.replaceChildren(canvas);
+  } catch {
+    thumb.textContent = 'No preview';
+  }
+}
+
+function setPages(next) {
+  history.push(pages);
+  pages = next;
+  render();
+}
+
+function render() {
+  const n = pages.length;
+  $('grid').replaceChildren(...pages.map(p => p.card));
+  pages.forEach((p, i) => {
+    p.card.querySelector('span').textContent = i + 1;
+    p.card.querySelector('.insert').setAttribute('aria-label', `Insert after page ${i + 1}`);
+    p.card.querySelector('.remove').setAttribute('aria-label', `Remove page ${i + 1}`);
+  });
+  $('count').textContent = pending ? 'Loading…' : n ? `${n} page${n > 1 ? 's' : ''}` : '';
+  $('empty').hidden = n > 0;
+  $('add').hidden = $('download').hidden = $('clear').hidden = !n;
+  $('undo').hidden = !history.length;
+}
+
+function showError(message) {
+  $('error').textContent = message;
+  $('error').hidden = false;
+}
+
+/* ---------- export ---------- */
+
+async function buildPdf() {
+  const out = await PDFLib.PDFDocument.create();
+  // Copy each source in one go so its pages keep sharing fonts and images.
+  const copies = new Map();
+  for (const source of new Set(pages.map(p => p.source))) {
+    const wanted = pages.filter(p => p.source === source);
+    const copied = await out.copyPages(source.doc, wanted.map(p => p.index));
+    wanted.forEach((p, i) => copies.set(p, copied[i]));
+  }
+  pages.forEach(p => out.addPage(copies.get(p)));
+  return out.save();
+}
+
+$('download').onclick = async () => {
+  $('download').disabled = true;
+  $('error').hidden = true;
+  try {
+    const url = URL.createObjectURL(new Blob([await buildPdf()], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${baseName || 'document'}-new.pdf`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) {
+    showError(`Could not create the PDF: ${e.message}`);
+  }
+  $('download').disabled = false;
+};
+
+/* ---------- controls ---------- */
+
+function browse(after = null) {
+  insertAfter = after;
+  $('file').click();
+}
+$('empty').onclick = $('add').onclick = () => browse();
+$('file').onchange = () => {
+  addFiles($('file').files, insertAfter);
+  $('file').value = '';
+};
+$('undo').onclick = () => { pages = history.pop(); render(); };
+$('clear').onclick = () => { pages = []; history = []; baseName = ''; $('error').hidden = true; render(); };
+
+// Shift cards out of the way while a page is dragged over them.
+function previewMove(e) {
+  const over = e.target.closest?.('.card');
+  if (!over || over === moving.card) return;
+  const box = over.getBoundingClientRect();
+  const before = e.clientX < box.left + box.width / 2;
+  if ((before ? over.previousSibling : over.nextSibling) === moving.card) return;
+  over[before ? 'before' : 'after'](moving.card);
+}
+
+addEventListener('dragover', e => {
+  e.preventDefault();
+  if (moving) {
+    e.dataTransfer.dropEffect = 'move';
+    previewMove(e);
+  } else if (e.dataTransfer.types.includes('Files')) document.body.classList.add('dragging');
+});
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+addEventListener('drop', e => {
+  e.preventDefault();
+  document.body.classList.remove('dragging');
+  if (!moving) return addFiles(e.dataTransfer.files);
+  const order = [...$('grid').children].map(card => card.page);
+  if (order.some((p, i) => p !== pages[i])) setPages(order);
+});
+</script>
+</body>
+</html>
