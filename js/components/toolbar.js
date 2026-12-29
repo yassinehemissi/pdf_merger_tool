@@ -1,6 +1,10 @@
 function renderToolbar() {
   const n = store.pages.length;
-  $('count').textContent = store.loading ? 'Loading…' : n ? `${n} page${n > 1 ? 's' : ''}` : '';
+  $('count').textContent = store.loading
+    ? 'Loading…'
+    : n
+      ? `${n} page${n > 1 ? 's' : ''}`
+      : '';
   $('add').hidden = $('download').hidden = $('clear').hidden = !n;
   $('undo').hidden = !store.history.length;
 }

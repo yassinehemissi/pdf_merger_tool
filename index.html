@@ -1,58 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF Tool</title>
-<link rel="stylesheet" href="css/theme.css">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/components/button.css">
-<link rel="stylesheet" href="css/components/toolbar.css">
-<link rel="stylesheet" href="css/components/error-alert.css">
-<link rel="stylesheet" href="css/components/dropzone.css">
-<link rel="stylesheet" href="css/components/page-grid.css">
-<link rel="stylesheet" href="css/components/page-card.css">
-</head>
-<body>
-<main>
-  <header>
-    <h1>PDF Tool</h1>
-    <span id="count" role="status"></span>
-    <button class="btn" id="undo" hidden>Undo</button>
-    <button class="btn" id="clear" hidden>Clear</button>
-    <button class="btn outline" id="add" hidden>Add</button>
-    <button class="btn primary" id="download" hidden>Download PDF</button>
-  </header>
-  <div id="error" role="alert" hidden></div>
-  <button id="empty">
-    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-    <strong>Drop PDFs or images here</strong>
-    <span>or click to browse</span>
-  </button>
-  <div id="grid"></div>
-  <input id="file" type="file" accept="application/pdf,.pdf,image/*" multiple hidden>
-</main>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDF Tool</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components/button.css" />
+    <link rel="stylesheet" href="css/components/toolbar.css" />
+    <link rel="stylesheet" href="css/components/error-alert.css" />
+    <link rel="stylesheet" href="css/components/dropzone.css" />
+    <link rel="stylesheet" href="css/components/page-grid.css" />
+    <link rel="stylesheet" href="css/components/page-card.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>PDF Tool</h1>
+        <span id="count" role="status"></span>
+        <button class="btn" id="undo" hidden>Undo</button>
+        <button class="btn" id="clear" hidden>Clear</button>
+        <button class="btn outline" id="add" hidden>Add</button>
+        <button class="btn primary" id="download" hidden>Download PDF</button>
+      </header>
+      <div id="error" role="alert" hidden></div>
+      <button id="empty">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"
+          />
+        </svg>
+        <strong>Drop PDFs or images here</strong>
+        <span>or click to browse</span>
+      </button>
+      <div id="grid"></div>
+      <input
+        id="file"
+        type="file"
+        accept="application/pdf,.pdf,image/*"
+        multiple
+        hidden
+      />
+    </main>
 
-<script src="vendor/pdf-lib.min.js"></script>
-<script src="vendor/pdf.min.js"></script>
-<!-- Loaded as a plain script so the page works from file://, where web workers are blocked -->
-<script src="vendor/pdf.worker.min.js"></script>
+    <script src="vendor/pdf-lib.min.js"></script>
+    <script src="vendor/pdf.min.js"></script>
+    <!-- Loaded as a plain script so the page works from file://, where web workers are blocked -->
+    <script src="vendor/pdf.worker.min.js"></script>
 
-<!-- Plain scripts sharing one scope, not ES modules: browsers block modules on file:// pages -->
-<script src="js/utils/dom.js"></script>
-<script src="js/utils/file.js"></script>
-<script src="js/utils/image.js"></script>
-<script src="js/utils/pdf.js"></script>
-<script src="js/store.js"></script>
-<script src="js/actions/add-files.js"></script>
-<script src="js/actions/export-pdf.js"></script>
-<script src="js/components/error-alert.js"></script>
-<script src="js/components/file-picker.js"></script>
-<script src="js/components/dropzone.js"></script>
-<script src="js/components/toolbar.js"></script>
-<script src="js/components/page-card.js"></script>
-<script src="js/components/page-sorting.js"></script>
-<script src="js/components/page-grid.js"></script>
-<script src="js/app.js"></script>
-</body>
+    <!-- Plain scripts sharing one scope, not ES modules: browsers block modules on file:// pages -->
+    <script src="js/utils/dom.js"></script>
+    <script src="js/utils/file.js"></script>
+    <script src="js/utils/image.js"></script>
+    <script src="js/utils/pdf.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/actions/add-files.js"></script>
+    <script src="js/actions/export-pdf.js"></script>
+    <script src="js/components/error-alert.js"></script>
+    <script src="js/components/file-picker.js"></script>
+    <script src="js/components/dropzone.js"></script>
+    <script src="js/components/toolbar.js"></script>
+    <script src="js/components/page-card.js"></script>
+    <script src="js/components/page-sorting.js"></script>
+    <script src="js/components/page-grid.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>

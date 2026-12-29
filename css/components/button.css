@@ -1,11 +1,54 @@
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; transition: background .15s, color .15s, opacity .15s; }
-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-button:disabled { opacity: .5; cursor: default; }
-.btn { height: 36px; padding: 0 16px; border-radius: 6px; font-weight: 500; }
-.btn:hover { background: var(--muted); }
-.outline { border: 1px solid var(--border); }
-.primary, .primary:hover { background: var(--primary); color: var(--primary-foreground); }
-.primary:hover { opacity: .9; }
-.icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted-foreground); }
-.icon:hover { background: var(--muted); color: var(--foreground); }
-.icon.remove:hover { color: var(--destructive); }
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+}
+button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.btn:hover {
+  background: var(--muted);
+}
+.outline {
+  border: 1px solid var(--border);
+}
+.primary,
+.primary:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.primary:hover {
+  opacity: 0.9;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.icon:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.icon.remove:hover {
+  color: var(--destructive);
+}

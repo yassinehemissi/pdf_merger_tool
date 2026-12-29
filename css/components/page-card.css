@@ -1,6 +1,35 @@
-.card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: grab; }
-.card.moving { opacity: .4; outline: 2px solid var(--ring); }
-.thumb { display: grid; place-items: center; height: 208px; padding: 12px; background: var(--muted); }
-.thumb canvas { max-width: 100%; max-height: 184px; background: #fff; box-shadow: 0 1px 3px #0003; }
-.foot { display: flex; align-items: center; padding: 4px 4px 4px 12px; border-top: 1px solid var(--border); }
-.foot span { margin-right: auto; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: grab;
+}
+.card.moving {
+  opacity: 0.4;
+  outline: 2px solid var(--ring);
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  height: 208px;
+  padding: 12px;
+  background: var(--muted);
+}
+.thumb canvas {
+  max-width: 100%;
+  max-height: 184px;
+  background: #fff;
+  box-shadow: 0 1px 3px #0003;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  padding: 4px 4px 4px 12px;
+  border-top: 1px solid var(--border);
+}
+.foot span {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}

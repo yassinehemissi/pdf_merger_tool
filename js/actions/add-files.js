@@ -2,15 +2,18 @@ let addQueue = Promise.resolve(); // batches are read one at a time, in the orde
 
 async function readPages(file) {
   if (!isPdf(file) && !isImage(file)) throw new Error('not a PDF or image');
-  const bytes = isPdf(file) ? new Uint8Array(await file.arrayBuffer()) : await imageToPdf(file);
+  const bytes = isPdf(file)
+    ? new Uint8Array(await file.arrayBuffer())
+    : await imageToPdf(file);
   return listPages(await openPdf(bytes));
 }
 
 async function addBatch(files, after) {
-  const added = [], errors = [];
+  const added = [],
+    errors = [];
   for (const file of files) {
     try {
-      added.push(...await readPages(file));
+      added.push(...(await readPages(file)));
       store.baseName ||= withoutExtension(file.name);
     } catch (e) {
       errors.push(`${file.name}: ${e.message}`);

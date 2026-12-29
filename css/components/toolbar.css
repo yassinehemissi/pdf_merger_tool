@@ -1,3 +1,17 @@
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 24px; min-height: 36px; }
-h1 { font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
-#count { color: var(--muted-foreground); margin-right: auto; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  min-height: 36px;
+}
+h1 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+#count {
+  color: var(--muted-foreground);
+  margin-right: auto;
+}

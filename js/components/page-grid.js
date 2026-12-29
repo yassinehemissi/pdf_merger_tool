@@ -16,7 +16,8 @@ function removeAndFocusNext(page) {
   const at = store.pages.indexOf(page);
   store.removePage(page);
   const next = store.pages[at] || store.pages[at - 1];
-  if (next) getCard(next).querySelector('.remove').focus({ preventScroll: true });
+  if (next)
+    getCard(next).querySelector('.remove').focus({ preventScroll: true });
 }
 
 function renderGrid() {
@@ -27,7 +28,7 @@ function renderGrid() {
 
 function initPageGrid() {
   store.subscribe(renderGrid);
-  initSorting(order => {
+  initSorting((order) => {
     if (order.some((page, i) => page !== store.pages[i])) store.setPages(order);
   });
 }

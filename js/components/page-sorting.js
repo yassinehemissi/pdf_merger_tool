@@ -3,7 +3,7 @@ let movingCard = null; // card being dragged to a new position
 // `onEnd` runs after every drag; redrawing there puts the card back if the drag was cancelled.
 function makeSortable(card, onEnd) {
   card.draggable = true;
-  card.ondragstart = e => {
+  card.ondragstart = (e) => {
     movingCard = card;
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', '');
@@ -28,15 +28,15 @@ function previewMove(e) {
 
 // Calls `onDrop` with the pages in their new order.
 function initSorting(onDrop) {
-  addEventListener('dragover', e => {
+  addEventListener('dragover', (e) => {
     if (!movingCard) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     previewMove(e);
   });
-  addEventListener('drop', e => {
+  addEventListener('drop', (e) => {
     if (!movingCard) return;
     e.preventDefault();
-    onDrop([...$('grid').children].map(card => card.page));
+    onDrop([...$('grid').children].map((card) => card.page));
   });
 }

@@ -1,13 +1,16 @@
 const THUMB_SIZE = 400; // pixels, longest side
 
 // Draw thumbnails only once they scroll near the viewport.
-const thumbObserver = new IntersectionObserver(entries => {
-  for (const { isIntersecting, target } of entries) {
-    if (!isIntersecting) continue;
-    thumbObserver.unobserve(target);
-    drawThumb(target);
-  }
-}, { rootMargin: '300px' });
+const thumbObserver = new IntersectionObserver(
+  (entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      thumbObserver.unobserve(target);
+      drawThumb(target);
+    }
+  },
+  { rootMargin: '300px' },
+);
 
 async function drawThumb(card) {
   const thumb = card.querySelector('.thumb');
@@ -37,6 +40,10 @@ function createPageCard(page, { onInsert, onRemove }) {
 
 function setCardNumber(card, number) {
   card.querySelector('span').textContent = number;
-  card.querySelector('.insert').setAttribute('aria-label', `Insert after page ${number}`);
-  card.querySelector('.remove').setAttribute('aria-label', `Remove page ${number}`);
+  card
+    .querySelector('.insert')
+    .setAttribute('aria-label', `Insert after page ${number}`);
+  card
+    .querySelector('.remove')
+    .setAttribute('aria-label', `Remove page ${number}`);
 }
